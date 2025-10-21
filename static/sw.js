@@ -1,0 +1,39 @@
+// Minimal service worker for basic asset caching
+// This improves repeat-visit performance. Non-critical; safe to remove if undesired.
+
+const CACHE_NAME = 'sentiment-analyzer-cache-v1';
+const ASSETS_TO_CACHE = [
+  '/',
+  '/static/css/style.css',
+  '/static/js/main.js'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.map((key) => {
+      if (key !== CACHE_NAME) return caches.delete(key);
+    })))
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return; // only cache GET
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
+        return response;
+      }).catch(() => cached);
+    })
+  );
+});

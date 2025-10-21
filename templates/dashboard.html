@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section mb-5">
+    <div class="container text-center">
+        <h1 class="display-4 text-gradient mb-3">
+            <i class="fas fa-brain me-3"></i>
+            Social Media Sentiment Analyzer
+        </h1>
+        <p class="lead text-muted">Analyze sentiment across Twitter and Reddit in real-time with advanced AI</p>
+    </div>
+</div>
+
+<!-- Main Dashboard Grid -->
+<div class="row g-4">
+    <!-- Data Collection Panel -->
+    <div class="col-lg-4">
+        <div class="card glass-card h-100 animate-card">
+            <div class="card-header gradient-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-download me-2 pulse-icon"></i>Data Collection
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="dataCollectionForm">
+                    <div class="mb-4">
+                        <label for="keyword" class="form-label fw-bold">
+                            <i class="fas fa-search me-1"></i>Search Keyword
+                        </label>
+                        <div class="input-group">
+                            <input type="text" class="form-control enhanced-input" id="keyword" 
+                                   placeholder="e.g., artificial intelligence, climate change" required>
+                            <span class="input-group-text">
+                                <i class="fas fa-hashtag text-primary"></i>
+                            </span>
+                        </div>
+                        <div class="form-text">Enter trending topics, brands, or any keyword</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-globe me-1"></i>Platforms
+                        </label>
+                        <div class="platform-selection">
+                            <div class="form-check platform-check">
+                                <input class="form-check-input" type="checkbox" id="twitter" value="twitter" checked>
+                                <label class="form-check-label twitter-label" for="twitter">
+                                    <i class="fab fa-twitter me-2"></i>
+                                    <span>Twitter</span>
+                                    <small class="text-muted d-block">Real-time tweets and discussions</small>
+                                </label>
+                            </div>
+                            <div class="form-check platform-check">
+                                <input class="form-check-input" type="checkbox" id="reddit" value="reddit" checked>
+                                <label class="form-check-label reddit-label" for="reddit">
+                                    <i class="fab fa-reddit me-2"></i>
+                                    <span>Reddit</span>
+                                    <small class="text-muted d-block">Community posts and comments</small>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-6">
+                            <label for="twitterLimit" class="form-label fw-bold">
+                                <i class="fab fa-twitter text-info me-1"></i>Twitter Limit
+                            </label>
+                            <input type="range" class="form-range" id="twitterLimit" min="10" max="200" value="50" 
+                                   oninput="updateRangeValue('twitterLimit', 'twitterValue')">
+                            <div class="text-center">
+                                <span id="twitterValue" class="badge bg-info">50</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label for="redditLimit" class="form-label fw-bold">
+                                <i class="fab fa-reddit text-danger me-1"></i>Reddit Limit
+                            </label>
+                            <input type="range" class="form-range" id="redditLimit" min="10" max="200" value="50"
+                                   oninput="updateRangeValue('redditLimit', 'redditValue')">
+                            <div class="text-center">
+                                <span id="redditValue" class="badge bg-danger">50</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="subreddits" class="form-label fw-bold">
+                            <i class="fas fa-users me-1"></i>Subreddits
+                        </label>
+                        <select class="form-select enhanced-select" id="subreddits" multiple>
+                            <option value="all" selected>All Subreddits</option>
+                            <option value="technology">Technology</option>
+                            <option value="news">News</option>
+                            <option value="worldnews">World News</option>
+                            <option value="politics">Politics</option>
+                            <option value="science">Science</option>
+                            <option value="business">Business</option>
+                            <option value="entertainment">Entertainment</option>
+                        </select>
+                        <div class="form-text">Hold Ctrl/Cmd to select multiple subreddits</div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg w-100 enhanced-btn">
+                        <i class="fas fa-rocket me-2"></i>
+                        <span class="btn-text">Collect & Analyze</span>
+                        <div class="btn-loading d-none">
+                            <div class="spinner-border spinner-border-sm me-2"></div>
+                            Processing...
+                        </div>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Analysis Panel -->
+    <div class="col-lg-4">
+        <div class="card glass-card h-100 animate-card">
+            <div class="card-header gradient-header-success">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2 pulse-icon"></i>Quick Analysis
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="quickAnalysisForm">
+                    <div class="mb-4">
+                        <label for="quickText" class="form-label fw-bold">
+                            <i class="fas fa-edit me-1"></i>Text to Analyze
+                        </label>
+                        <textarea class="form-control enhanced-textarea" id="quickText" rows="6" 
+                                  placeholder="Paste any text here to analyze its sentiment...&#10;&#10;Examples:&#10;• Product reviews&#10;• Social media posts&#10;• Customer feedback&#10;• News articles" required></textarea>
+                        <div class="form-text">
+                            <span id="charCount">0</span> characters
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success btn-lg w-100 enhanced-btn">
+                        <i class="fas fa-magic me-2"></i>
+                        <span class="btn-text">Analyze Sentiment</span>
+                        <div class="btn-loading d-none">
+                            <div class="spinner-border spinner-border-sm me-2"></div>
+                            Analyzing...
+                        </div>
+                    </button>
+                </form>
+                
+                <!-- Enhanced Quick Analysis Result -->
+                <div id="quickResult" class="mt-4 result-card" style="display: none;">
+                    <div class="sentiment-display">
+                        <div class="sentiment-icon">
+                            <i id="sentimentIcon" class="fas fa-smile"></i>
+                        </div>
+                        <div class="sentiment-info">
+                            <h6 class="mb-1">Sentiment Analysis</h6>
+                            <div id="quickSentiment" class="sentiment-badge"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="confidence-display mt-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="fw-bold">Confidence Score</span>
+                            <span id="quickConfidenceText" class="fw-bold">0%</span>
+                        </div>
+                        <div class="confidence-bar-container">
+                            <div id="quickConfidence" class="confidence-bar-fill"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="probability-breakdown mt-3">
+                        <h6 class="mb-2">Detailed Breakdown</h6>
+                        <div class="probability-item">
+                            <span class="probability-label positive">Positive</span>
+                            <div class="probability-bar">
+                                <div id="probPositive" class="probability-fill bg-success"></div>
+                            </div>
+                            <span id="probPositiveText" class="probability-value">0%</span>
+                        </div>
+                        <div class="probability-item">
+                            <span class="probability-label negative">Negative</span>
+                            <div class="probability-bar">
+                                <div id="probNegative" class="probability-fill bg-danger"></div>
+                            </div>
+                            <span id="probNegativeText" class="probability-value">0%</span>
+                        </div>
+                        <div class="probability-item">
+                            <span class="probability-label neutral">Neutral</span>
+                            <div class="probability-bar">
+                                <div id="probNeutral" class="probability-fill bg-warning"></div>
+                            </div>
+                            <span id="probNeutralText" class="probability-value">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Status & Analytics Panel -->
+    <div class="col-lg-4">
+        <div class="card glass-card h-100 animate-card">
+            <div class="card-header gradient-header-info">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line me-2 pulse-icon"></i>System Analytics
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- API Status -->
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-3">
+                        <i class="fas fa-server me-1"></i>API Status
+                    </h6>
+                    <div id="apiStatus" class="status-grid">
+                        <div class="status-loading text-center">
+                            <div class="spinner-border text-info" role="status"></div>
+                            <p class="mt-2 mb-0">Checking connections...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Live Statistics -->
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-3">
+                        <i class="fas fa-chart-bar me-1"></i>Session Statistics
+                    </h6>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-icon bg-primary">
+                                <i class="fas fa-eye"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalAnalyzed">0</span>
+                                <span class="stat-label">Analyzed</span>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon bg-success">
+                                <i class="fas fa-thumbs-up"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalPositive">0</span>
+                                <span class="stat-label">Positive</span>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon bg-danger">
+                                <i class="fas fa-thumbs-down"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalNegative">0</span>
+                                <span class="stat-label">Negative</span>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon bg-warning">
+                                <i class="fas fa-minus"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalNeutral">0</span>
+                                <span class="stat-label">Neutral</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <h6 class="fw-bold mb-3">
+                        <i class="fas fa-bolt me-1"></i>Quick Actions
+                    </h6>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-info btn-sm" onclick="checkApiStatus()">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh Status
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="exportResults()">
+                            <i class="fas fa-download me-1"></i>Export Results
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="showHistory()">
+                            <i class="fas fa-history me-1"></i>View History
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Results Section -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card glass-card animate-card">
+            <div class="card-header gradient-header-dark">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie me-2 pulse-icon"></i>Sentiment Analysis Results
+                    </h5>
+                    <div class="header-controls">
+                        <button class="btn btn-sm btn-outline-light" onclick="toggleFullscreen('resultsSection')">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body" id="resultsSection">
+                <!-- Enhanced Summary Statistics -->
+                <div class="row mb-4" id="summaryStats" style="display: none;">
+                    <div class="col-md-3 mb-3">
+                        <div class="summary-card total-card">
+                            <div class="summary-icon">
+                                <i class="fas fa-database"></i>
+                            </div>
+                            <div class="summary-info">
+                                <h3 id="totalCount" class="summary-number">0</h3>
+                                <p class="summary-label">Total Items</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="summary-card positive-card">
+                            <div class="summary-icon">
+                                <i class="fas fa-smile"></i>
+                            </div>
+                            <div class="summary-info">
+                                <h3 id="positiveCount" class="summary-number">0</h3>
+                                <p class="summary-label">Positive</p>
+                                <small id="positivePercent" class="summary-percent">0%</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="summary-card negative-card">
+                            <div class="summary-icon">
+                                <i class="fas fa-frown"></i>
+                            </div>
+                            <div class="summary-info">
+                                <h3 id="negativeCount" class="summary-number">0</h3>
+                                <p class="summary-label">Negative</p>
+                                <small id="negativePercent" class="summary-percent">0%</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="summary-card neutral-card">
+                            <div class="summary-icon">
+                                <i class="fas fa-meh"></i>
+                            </div>
+                            <div class="summary-info">
+                                <h3 id="neutralCount" class="summary-number">0</h3>
+                                <p class="summary-label">Neutral</p>
+                                <small id="neutralPercent" class="summary-percent">0%</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Interactive Charts Section -->
+                <div class="row charts-section" id="chartsSection" style="display: none;">
+                    <div class="col-lg-6 mb-4">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h6 class="chart-title">
+                                    <i class="fas fa-chart-pie me-2"></i>Sentiment Distribution
+                                </h6>
+                                <div class="chart-controls">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="downloadChart('sentimentChart')">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="sentimentChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-6 mb-4">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h6 class="chart-title">
+                                    <i class="fas fa-chart-bar me-2"></i>Platform Comparison
+                                </h6>
+                                <div class="chart-controls">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="downloadChart('platformChart')">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="platformChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Results Filter and Display -->
+                <div id="resultsDisplay" style="display: none;">
+                    <div class="results-header mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-list me-2"></i>Analysis Results
+                            </h6>
+                            <div class="results-controls">
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-sm btn-outline-primary active" onclick="filterResults('all')">
+                                        All
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-success" onclick="filterResults('positive')">
+                                        Positive
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="filterResults('negative')">
+                                        Negative
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-warning" onclick="filterResults('neutral')">
+                                        Neutral
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="recentResults" class="results-container">
+                        <div class="empty-state text-center py-5">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Results Yet</h5>
+                            <p class="text-muted">Start analyzing to see results here!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Modals -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content glass-modal">
+            <div class="modal-header gradient-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-history me-2"></i>Analysis History
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="historyContent">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="mt-2">Loading history...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Floating Action Button -->
+<div class="floating-actions">
+    <button class="fab main-fab" onclick="toggleFabMenu()">
+        <i class="fas fa-plus"></i>
+    </button>
+    <div class="fab-menu" id="fabMenu">
+        <button class="fab sub-fab" onclick="scrollToTop()" title="Scroll to Top">
+            <i class="fas fa-arrow-up"></i>
+        </button>
+        <button class="fab sub-fab" onclick="toggleTheme()" title="Toggle Theme">
+            <i class="fas fa-moon"></i>
+        </button>
+        <button class="fab sub-fab" onclick="showKeyboardShortcuts()" title="Keyboard Shortcuts">
+            <i class="fas fa-keyboard"></i>
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}{% endblock %}

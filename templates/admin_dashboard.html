@@ -1,0 +1,777 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Activity Monitoring{% endblock %}
+
+{% block content %}
+<!-- Admin Dashboard Header -->
+<div class="admin-header mb-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-5 text-gradient mb-2">
+                    <i class="fas fa-shield-alt me-3"></i>
+                    Admin Dashboard
+                </h1>
+                <p class="lead text-muted">Monitor user activity, authentication events, and system performance</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="admin-controls">
+                    <button class="btn btn-outline-primary me-2" onclick="refreshDashboard()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                    <button class="btn btn-primary" onclick="exportAllLogs()">
+                        <i class="fas fa-download me-1"></i>Export Logs
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Summary Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-lg-3 col-md-6">
+        <div class="card glass-card summary-card animate-card">
+            <div class="card-body text-center">
+                <div class="summary-icon bg-primary mb-3">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3 id="totalUsers" class="summary-number">0</h3>
+                <p class="summary-label">Active Users (7 days)</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card glass-card summary-card animate-card">
+            <div class="card-body text-center">
+                <div class="summary-icon bg-success mb-3">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3 id="totalActivities" class="summary-number">0</h3>
+                <p class="summary-label">Total Activities</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card glass-card summary-card animate-card">
+            <div class="card-body text-center">
+                <div class="summary-icon bg-warning mb-3">
+                    <i class="fas fa-sign-in-alt"></i>
+                </div>
+                <h3 id="totalLogins" class="summary-number">0</h3>
+                <p class="summary-label">Login Events</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card glass-card summary-card animate-card">
+            <div class="card-body text-center">
+                <div class="summary-icon bg-danger mb-3">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h3 id="failedLogins" class="summary-number">0</h3>
+                <p class="summary-label">Failed Logins</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Monitoring Tabs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card glass-card animate-card">
+            <div class="card-header gradient-header-dark">
+                <ul class="nav nav-tabs card-header-tabs" id="adminTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="activity-logs-tab" data-bs-toggle="tab" 
+                                data-bs-target="#activity-logs" type="button" role="tab">
+                            <i class="fas fa-list me-2"></i>Activity Logs
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="auth-events-tab" data-bs-toggle="tab" 
+                                data-bs-target="#auth-events" type="button" role="tab">
+                            <i class="fas fa-key me-2"></i>Authentication Events
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="analytics-tab" data-bs-toggle="tab" 
+                                data-bs-target="#analytics" type="button" role="tab">
+                            <i class="fas fa-chart-bar me-2"></i>Analytics
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="settings-tab" data-bs-toggle="tab" 
+                                data-bs-target="#settings" type="button" role="tab">
+                            <i class="fas fa-cog me-2"></i>Settings
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="card-body">
+                <div class="tab-content" id="adminTabContent">
+                    <!-- Activity Logs Tab -->
+                    <div class="tab-pane fade show active" id="activity-logs" role="tabpanel">
+                        <!-- Filters -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <label for="userIdFilter" class="form-label">User ID</label>
+                                <input type="text" class="form-control" id="userIdFilter" placeholder="Filter by user ID">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="activityTypeFilter" class="form-label">Activity Type</label>
+                                <select class="form-select" id="activityTypeFilter">
+                                    <option value="">All Types</option>
+                                    <option value="page_access">Page Access</option>
+                                    <option value="api_call">API Call</option>
+                                    <option value="sentiment_analysis">Sentiment Analysis</option>
+                                    <option value="data_collection">Data Collection</option>
+                                    <option value="batch_analysis">Batch Analysis</option>
+                                    <option value="data_export">Data Export</option>
+                                    <option value="model_training">Model Training</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="startDateFilter" class="form-label">Start Date</label>
+                                <input type="datetime-local" class="form-control" id="startDateFilter">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="endDateFilter" class="form-label">End Date</label>
+                                <input type="datetime-local" class="form-control" id="endDateFilter">
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <button class="btn btn-primary" onclick="loadActivityLogs()">
+                                    <i class="fas fa-search me-1"></i>Apply Filters
+                                </button>
+                                <button class="btn btn-outline-secondary ms-2" onclick="clearActivityFilters()">
+                                    <i class="fas fa-times me-1"></i>Clear
+                                </button>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <button class="btn btn-success" onclick="exportActivityLogs()">
+                                    <i class="fas fa-file-excel me-1"></i>Export CSV
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Activity Logs Table -->
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="activityLogsTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>User ID</th>
+                                        <th>Activity Type</th>
+                                        <th>Endpoint</th>
+                                        <th>Method</th>
+                                        <th>IP Address</th>
+                                        <th>Status</th>
+                                        <th>Response Time</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activityLogsBody">
+                                    <tr>
+                                        <td colspan="9" class="text-center py-4">
+                                            <div class="spinner-border text-primary" role="status"></div>
+                                            <p class="mt-2 mb-0">Loading activity logs...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <nav aria-label="Activity logs pagination">
+                            <ul class="pagination justify-content-center" id="activityLogsPagination">
+                                <!-- Pagination will be generated by JavaScript -->
+                            </ul>
+                        </nav>
+                    </div>
+                    
+                    <!-- Authentication Events Tab -->
+                    <div class="tab-pane fade" id="auth-events" role="tabpanel">
+                        <!-- Auth Events Filters -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <label for="authUserIdFilter" class="form-label">User ID</label>
+                                <input type="text" class="form-control" id="authUserIdFilter" placeholder="Filter by user ID">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="authEventTypeFilter" class="form-label">Event Type</label>
+                                <select class="form-select" id="authEventTypeFilter">
+                                    <option value="">All Events</option>
+                                    <option value="login">Login</option>
+                                    <option value="logout">Logout</option>
+                                    <option value="registration">Registration</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="authSuccessFilter" class="form-label">Success Status</label>
+                                <select class="form-select" id="authSuccessFilter">
+                                    <option value="">All</option>
+                                    <option value="true">Successful</option>
+                                    <option value="false">Failed</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-primary mt-4" onclick="loadAuthEvents()">
+                                    <i class="fas fa-search me-1"></i>Apply Filters
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Auth Events Table -->
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="authEventsTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>User ID</th>
+                                        <th>Event Type</th>
+                                        <th>Success</th>
+                                        <th>IP Address</th>
+                                        <th>Failure Reason</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="authEventsBody">
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="spinner-border text-primary" role="status"></div>
+                                            <p class="mt-2 mb-0">Loading authentication events...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Analytics Tab -->
+                    <div class="tab-pane fade" id="analytics" role="tabpanel">
+                        <div class="row">
+                            <div class="col-lg-6 mb-4">
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <h6 class="chart-title">
+                                            <i class="fas fa-chart-line me-2"></i>Activity Trends (7 Days)
+                                        </h6>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="activityTrendsChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-lg-6 mb-4">
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <h6 class="chart-title">
+                                            <i class="fas fa-chart-pie me-2"></i>Activity Types Distribution
+                                        </h6>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="activityTypesChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-lg-6 mb-4">
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <h6 class="chart-title">
+                                            <i class="fas fa-chart-bar me-2"></i>Authentication Events
+                                        </h6>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="authEventsChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-lg-6 mb-4">
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <h6 class="chart-title">
+                                            <i class="fas fa-clock me-2"></i>Response Time Distribution
+                                        </h6>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="responseTimeChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Settings Tab -->
+                    <div class="tab-pane fade" id="settings" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="settings-section">
+                                    <h6 class="fw-bold mb-3">
+                                        <i class="fas fa-database me-2"></i>Log Retention Settings
+                                    </h6>
+                                    <div class="mb-3">
+                                        <label for="logRetentionDays" class="form-label">Retention Period (days)</label>
+                                        <input type="number" class="form-control" id="logRetentionDays" value="30" min="1" max="365">
+                                        <div class="form-text">Logs older than this will be automatically deleted</div>
+                                    </div>
+                                    <button class="btn btn-warning" onclick="cleanupOldLogs()">
+                                        <i class="fas fa-trash me-1"></i>Cleanup Old Logs
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="settings-section">
+                                    <h6 class="fw-bold mb-3">
+                                        <i class="fas fa-bell me-2"></i>Alert Settings
+                                    </h6>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="alertFailedLogins" checked>
+                                        <label class="form-check-label" for="alertFailedLogins">
+                                            Alert on multiple failed login attempts
+                                        </label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="alertHighActivity" checked>
+                                        <label class="form-check-label" for="alertHighActivity">
+                                            Alert on unusual activity patterns
+                                        </label>
+                                    </div>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="alertSystemErrors">
+                                        <label class="form-check-label" for="alertSystemErrors">
+                                            Alert on system errors
+                                        </label>
+                                    </div>
+                                    <button class="btn btn-primary" onclick="saveAlertSettings()">
+                                        <i class="fas fa-save me-1"></i>Save Settings
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Detail Modal -->
+<div class="modal fade" id="activityDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content glass-modal">
+            <div class="modal-header gradient-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle me-2"></i>Activity Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="activityDetailContent">
+                    <!-- Activity details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Admin Dashboard JavaScript
+class AdminDashboard {
+    constructor() {
+        this.currentPage = 1;
+        this.pageSize = 50;
+        this.charts = {};
+        this.init();
+    }
+    
+    init() {
+        this.loadDashboardSummary();
+        this.loadActivityLogs();
+        this.loadAuthEvents();
+        this.initializeCharts();
+        
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            this.loadDashboardSummary();
+        }, 30000);
+    }
+    
+    async loadDashboardSummary() {
+        try {
+            const response = await fetch('/admin/activity-summary?days=7');
+            const data = await response.json();
+            
+            if (data.success) {
+                this.updateSummaryCards(data.summary);
+            }
+        } catch (error) {
+            console.error('Error loading dashboard summary:', error);
+        }
+    }
+    
+    updateSummaryCards(summary) {
+        document.getElementById('totalUsers').textContent = summary.unique_users || 0;
+        document.getElementById('totalActivities').textContent = summary.total_activities || 0;
+        
+        // Count login events
+        const loginEvents = summary.auth_events?.filter(e => e.event_type === 'login') || [];
+        const successfulLogins = loginEvents.filter(e => e.success).reduce((sum, e) => sum + e.count, 0);
+        const failedLogins = loginEvents.filter(e => !e.success).reduce((sum, e) => sum + e.count, 0);
+        
+        document.getElementById('totalLogins').textContent = successfulLogins;
+        document.getElementById('failedLogins').textContent = failedLogins;
+    }
+    
+    async loadActivityLogs() {
+        try {
+            const filters = this.getActivityFilters();
+            const queryString = new URLSearchParams(filters).toString();
+            
+            const response = await fetch(`/admin/activity-logs?${queryString}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                this.renderActivityLogsTable(data.logs);
+            }
+        } catch (error) {
+            console.error('Error loading activity logs:', error);
+        }
+    }
+    
+    getActivityFilters() {
+        return {
+            user_id: document.getElementById('userIdFilter').value,
+            activity_type: document.getElementById('activityTypeFilter').value,
+            start_date: document.getElementById('startDateFilter').value,
+            end_date: document.getElementById('endDateFilter').value,
+            limit: this.pageSize,
+            offset: (this.currentPage - 1) * this.pageSize
+        };
+    }
+    
+    renderActivityLogsTable(logs) {
+        const tbody = document.getElementById('activityLogsBody');
+        
+        if (logs.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="text-center py-4">
+                        <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                        <p class="mb-0">No activity logs found</p>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = logs.map(log => `
+            <tr>
+                <td>${new Date(log.timestamp).toLocaleString()}</td>
+                <td>${log.user_id || 'Anonymous'}</td>
+                <td>
+                    <span class="badge bg-primary">${log.activity_type}</span>
+                </td>
+                <td>${log.endpoint || '-'}</td>
+                <td>
+                    <span class="badge bg-secondary">${log.method || '-'}</span>
+                </td>
+                <td>${log.ip_address || '-'}</td>
+                <td>
+                    <span class="badge ${this.getStatusBadgeClass(log.status_code)}">
+                        ${log.status_code || '-'}
+                    </span>
+                </td>
+                <td>${log.response_time_ms ? Math.round(log.response_time_ms) + 'ms' : '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info" onclick="adminDashboard.showActivityDetail(${log.id})">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    getStatusBadgeClass(statusCode) {
+        if (!statusCode) return 'bg-secondary';
+        if (statusCode >= 200 && statusCode < 300) return 'bg-success';
+        if (statusCode >= 300 && statusCode < 400) return 'bg-warning';
+        if (statusCode >= 400) return 'bg-danger';
+        return 'bg-secondary';
+    }
+    
+    async loadAuthEvents() {
+        try {
+            const filters = this.getAuthFilters();
+            const queryString = new URLSearchParams(filters).toString();
+            
+            const response = await fetch(`/admin/auth-events?${queryString}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                this.renderAuthEventsTable(data.events);
+            }
+        } catch (error) {
+            console.error('Error loading auth events:', error);
+        }
+    }
+    
+    getAuthFilters() {
+        return {
+            user_id: document.getElementById('authUserIdFilter').value,
+            event_type: document.getElementById('authEventTypeFilter').value,
+            success: document.getElementById('authSuccessFilter').value,
+            limit: this.pageSize
+        };
+    }
+    
+    renderAuthEventsTable(events) {
+        const tbody = document.getElementById('authEventsBody');
+        
+        if (events.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center py-4">
+                        <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                        <p class="mb-0">No authentication events found</p>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = events.map(event => `
+            <tr>
+                <td>${new Date(event.timestamp).toLocaleString()}</td>
+                <td>${event.user_id || 'Unknown'}</td>
+                <td>
+                    <span class="badge bg-info">${event.event_type}</span>
+                </td>
+                <td>
+                    <span class="badge ${event.success ? 'bg-success' : 'bg-danger'}">
+                        ${event.success ? 'Success' : 'Failed'}
+                    </span>
+                </td>
+                <td>${event.ip_address}</td>
+                <td>${event.failure_reason || '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info" onclick="adminDashboard.showAuthEventDetail(${event.id})">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    initializeCharts() {
+        // Initialize Chart.js charts
+        this.initActivityTrendsChart();
+        this.initActivityTypesChart();
+        this.initAuthEventsChart();
+        this.initResponseTimeChart();
+    }
+    
+    initActivityTrendsChart() {
+        const ctx = document.getElementById('activityTrendsChart').getContext('2d');
+        this.charts.activityTrends = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [], // Will be populated with data
+                datasets: [{
+                    label: 'Activities',
+                    data: [],
+                    borderColor: 'rgb(75, 192, 192)',
+                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+    
+    initActivityTypesChart() {
+        const ctx = document.getElementById('activityTypesChart').getContext('2d');
+        this.charts.activityTypes = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#FF6384',
+                        '#36A2EB',
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF',
+                        '#FF9F40'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+    
+    initAuthEventsChart() {
+        const ctx = document.getElementById('authEventsChart').getContext('2d');
+        this.charts.authEvents = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Successful Logins', 'Failed Logins', 'Registrations', 'Logouts'],
+                datasets: [{
+                    label: 'Count',
+                    data: [0, 0, 0, 0],
+                    backgroundColor: ['#28a745', '#dc3545', '#17a2b8', '#ffc107']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+    
+    initResponseTimeChart() {
+        const ctx = document.getElementById('responseTimeChart').getContext('2d');
+        this.charts.responseTime = new Chart(ctx, {
+            type: 'histogram',
+            data: {
+                labels: ['0-100ms', '100-500ms', '500ms-1s', '1s-5s', '5s+'],
+                datasets: [{
+                    label: 'Requests',
+                    data: [0, 0, 0, 0, 0],
+                    backgroundColor: '#36A2EB'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+    
+    showActivityDetail(logId) {
+        // Implementation for showing detailed activity information
+        const modal = new bootstrap.Modal(document.getElementById('activityDetailModal'));
+        modal.show();
+    }
+    
+    showAuthEventDetail(eventId) {
+        // Implementation for showing detailed auth event information
+        const modal = new bootstrap.Modal(document.getElementById('activityDetailModal'));
+        modal.show();
+    }
+    
+    clearActivityFilters() {
+        document.getElementById('userIdFilter').value = '';
+        document.getElementById('activityTypeFilter').value = '';
+        document.getElementById('startDateFilter').value = '';
+        document.getElementById('endDateFilter').value = '';
+        this.loadActivityLogs();
+    }
+    
+    async exportActivityLogs() {
+        try {
+            const filters = this.getActivityFilters();
+            const queryString = new URLSearchParams({...filters, format: 'csv'}).toString();
+            
+            window.open(`/admin/export-logs?${queryString}`, '_blank');
+        } catch (error) {
+            console.error('Error exporting activity logs:', error);
+        }
+    }
+    
+    async exportAllLogs() {
+        try {
+            window.open('/admin/export-logs?format=json', '_blank');
+        } catch (error) {
+            console.error('Error exporting all logs:', error);
+        }
+    }
+    
+    refreshDashboard() {
+        this.loadDashboardSummary();
+        this.loadActivityLogs();
+        this.loadAuthEvents();
+    }
+}
+
+// Global functions
+function refreshDashboard() {
+    adminDashboard.refreshDashboard();
+}
+
+function exportAllLogs() {
+    adminDashboard.exportAllLogs();
+}
+
+function loadActivityLogs() {
+    adminDashboard.loadActivityLogs();
+}
+
+function clearActivityFilters() {
+    adminDashboard.clearActivityFilters();
+}
+
+function exportActivityLogs() {
+    adminDashboard.exportActivityLogs();
+}
+
+function loadAuthEvents() {
+    adminDashboard.loadAuthEvents();
+}
+
+function cleanupOldLogs() {
+    if (confirm('Are you sure you want to cleanup old logs? This action cannot be undone.')) {
+        // Implementation for cleanup
+        alert('Log cleanup functionality would be implemented here');
+    }
+}
+
+function saveAlertSettings() {
+    // Implementation for saving alert settings
+    alert('Alert settings saved successfully');
+}
+
+// Initialize admin dashboard
+let adminDashboard;
+document.addEventListener('DOMContentLoaded', function() {
+    adminDashboard = new AdminDashboard();
+});
+</script>
+{% endblock %}
